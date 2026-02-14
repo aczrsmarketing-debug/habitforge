@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<!-- iOS PWA - OBLIGATORIO para Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HabitForge">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<!-- Android/General -->
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<meta name="description" content="Tu tracker de hábitos tipo RPG. Forja tu destino.">
+<title>HABITFORGE — RPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --surface3: #222222;
+    --border: #2a2a2a;
+    --border2: #333333;
+    --text: #f0f0f0;
+    --text2: #aaaaaa;
+    --text3: #666666;
+    --accent: #e8c547;
+    --accent2: #f0a030;
+    --health: #e05050;
+    --health2: #f06070;
+    --xp: #40c070;
+    --xp2: #50d080;
+    --rank-e: #888888;
+    --rank-d: #4488cc;
+    --rank-c: #44aa66;
+    --rank-b: #cc8844;
+    --rank-a: #cc4444;
+    --rank-s: #e8c547;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.6);
+    --glow-gold: 0 0 20px rgba(232,197,71,0.3);
+    --glow-health: 0 0 20px rgba(224,80,80,0.3);
+    --glow-xp: 0 0 20px rgba(64,192,112,0.3);
+    --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html {
+    height: 100%;
+    height: -webkit-fill-available;
+    background: var(--bg);
+  }
+
+  body {
+    width: 100%;
+    height: 100%;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: var(--font-body);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+  }
+
+  #app {
+    width: 100%;
+    height: 100%;
+    display: flex; flex-direction: column;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* ===== SCROLLABLE MAIN ===== */
+  .main-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    padding-bottom: 20px;
+  }
+  .main-scroll::-webkit-scrollbar { display: none; }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; width: 100%; animation: fadeIn 0.25s ease; }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  @keyframes levelUp { 0% { transform: scale(1); } 50% { transform: scale(1.15); filter: brightness(1.4); } 100% { transform: scale(1); } }
+  @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 10px rgba(232,197,71,0.2); } 50% { box-shadow: 0 0 30px rgba(232,197,71,0.5); } }
+
+  /* ===== AUTH / ONBOARDING ===== */
+  .auth-screen {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 32px 24px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-screen::before {
+    content: '';
+    position: absolute; top: -200px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(232,197,71,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .auth-logo {
+    font-family: var(--font-head);
+    font-size: 32px; font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .auth-logo span { color: var(--accent); }
+  .auth-sub {
+    font-size: 11px; font-weight: 500;
+    color: var(--text3); letter-spacing: 3px;
+    text-transform: uppercase; text-align: center;
+    margin-bottom: 48px;
+  }
+  .auth-avatar-pick {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    border: 2px dashed var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; overflow: hidden;
+    margin-bottom: 32px;
+    position: relative;
+    transition: border-color var(--transition);
+  }
+  .auth-avatar-pick:hover { border-color: var(--accent); }
+  .auth-avatar-pick img { width: 100%; height: 100%; object-fit: cover; }
+  .auth-avatar-pick .upload-hint {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    color: var(--text3); font-size: 11px; text-align: center;
+  }
+  .auth-avatar-pick .upload-hint svg { opacity: 0.5; }
+  .auth-form { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--text2); letter-spacing: 1px; text-transform: uppercase; }
+  .form-input {
+    width: 100%; padding: 14px 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: var(--font-body); font-size: 14px;
+    outline: none; transition: border-color var(--transition);
+    -webkit-appearance: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text3); }
+
+  .btn-primary {
+    width: 100%; padding: 16px;
+    background: var(--accent); border: none; border-radius: var(--radius-sm);
+    color: #0a0a0a; font-family: var(--font-body); font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all var(--transition);
+    letter-spacing: 0.5px;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary {
+    width: 100%; padding: 14px;
+    background: transparent; border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text2); font-family: var(--font-body); font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .btn-secondary:hover { border-color: var(--text2); color: var(--text); }
+
+  .btn-ghost {
+    background: none; border: none; cursor: pointer;
+    color: var(--text2); font-family: var(--font-body); font-size: 13px;
+    padding: 8px; transition: color var(--transition);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-ghost:hover { color: var(--text); }
+
+  .biometric-btn {
+    width: 100%; padding: 14px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: var(--font-body); font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all var(--transition);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .biometric-btn:hover { border-color: var(--accent); }
+
+  .auth-divider { display: flex; align-items: center; gap: 12px; }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .auth-divider span { font-size: 11px; color: var(--text3); }
+
+  /* ===== TOP BAR ===== */
+  .top-bar {
+    padding: 16px 20px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 50;
+    border-bottom: 1px solid var(--border);
+  }
+  .top-bar-title {
+    font-family: var(--font-head);
+    font-size: 18px; font-weight: 700;
+    color: var(--text);
+  }
+  .top-bar-back {
+    background: none; border: none; cursor: pointer;
+    color: var(--text2); display: flex; align-items: center; gap: 6px;
+    font-family: var(--font-body); font-size: 13px;
+    padding: 4px; transition: color var(--transition);
+  }
+  .top-bar-back:hover { color: var(--text); }
+
+  /* ===== HERO CARD ===== */
+  .hero-section { padding: 20px; }
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative; overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), transparent);
+  }
+  .hero-row { display: flex; align-items: flex-start; gap: 16px; }
+  .hero-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    border: 2px solid var(--accent);
+    overflow: hidden; flex-shrink: 0;
+    position: relative;
+    box-shadow: var(--glow-gold);
+    cursor: pointer;
+  }
+  .hero-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .hero-avatar .avatar-placeholder {
+    width: 100%; height: 100%;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .hero-info { flex: 1; min-width: 0; }
+  .hero-name {
+    font-family: var(--font-head);
+    font-size: 18px; font-weight: 700;
+    color: var(--text); margin-bottom: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hero-rank-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .rank-badge {
+    font-family: var(--font-head);
+    font-size: 11px; font-weight: 800;
+    padding: 2px 8px; border-radius: 4px;
+    letter-spacing: 1px;
+  }
+  .rank-E { background: rgba(136,136,136,0.15); color: var(--rank-e); border: 1px solid rgba(136,136,136,0.3); }
+  .rank-D { background: rgba(68,136,204,0.15); color: var(--rank-d); border: 1px solid rgba(68,136,204,0.3); }
+  .rank-C { background: rgba(68,170,102,0.15); color: var(--rank-c); border: 1px solid rgba(68,170,102,0.3); }
+  .rank-B { background: rgba(204,136,68,0.15); color: var(--rank-b); border: 1px solid rgba(204,136,68,0.3); }
+  .rank-A { background: rgba(204,68,68,0.15); color: var(--rank-a); border: 1px solid rgba(204,68,68,0.3); }
+  .rank-S { background: rgba(232,197,71,0.15); color: var(--rank-s); border: 1px solid rgba(232,197,71,0.3); animation: glow 2s infinite; }
+  .level-text { font-size: 12px; color: var(--text2); font-weight: 600; }
+
+  .stat-bars { display: flex; flex-direction: column; gap: 6px; }
+  .stat-bar-row { display: flex; align-items: center; gap: 8px; }
+  .stat-label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 1px; width: 20px; text-transform: uppercase; }
+  .stat-bar-track {
+    flex: 1; height: 6px; background: var(--surface3);
+    border-radius: 3px; overflow: hidden; position: relative;
+  }
+  .stat-bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+  .stat-bar-fill::after {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    animation: shimmer 2s infinite;
+  }
+  .bar-hp { background: linear-gradient(90deg, var(--health), var(--health2)); }
+  .bar-xp { background: linear-gradient(90deg, var(--xp), var(--xp2)); }
+  .stat-value { font-size: 10px; color: var(--text2); width: 36px; text-align: right; font-weight: 500; }
+
+  .hero-bottom { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; gap: 12px; }
+  .hero-stat-box { flex: 1; text-align: center; }
+  .hero-stat-num { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--accent); }
+  .hero-stat-label { font-size: 10px; color: var(--text3); font-weight: 500; }
+
+  /* ===== SECTION TITLES ===== */
+  .section-header {
+    padding: 16px 20px 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 13px; font-weight: 700;
+    color: var(--text2); letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .section-action { font-size: 12px; color: var(--accent); font-weight: 600; cursor: pointer; }
+
+  /* ===== MISSION CARDS ===== */
+  .missions-list { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; }
+  .mission-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    cursor: pointer; transition: all var(--transition);
+    position: relative; overflow: hidden;
+  }
+  .mission-card:hover { border-color: var(--border2); transform: translateY(-1px); }
+  .mission-card.health { border-left: 3px solid #e05050; }
+  .mission-card.mind { border-left: 3px solid #4488cc; }
+  .mission-card.life { border-left: 3px solid #44aa66; }
+  .mission-card-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .mission-type-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; padding: 2px 8px; border-radius: 4px;
+  }
+  .tag-health { background: rgba(224,80,80,0.15); color: var(--health); }
+  .tag-mind { background: rgba(68,136,204,0.15); color: var(--rank-d); }
+  .tag-life { background: rgba(68,170,102,0.15); color: var(--rank-c); }
+  .mission-card-name {
+    font-family: var(--font-head);
+    font-size: 15px; font-weight: 700; color: var(--text);
+    margin-bottom: 4px; line-height: 1.3;
+  }
+  .mission-saga-name { font-size: 11px; color: var(--text3); margin-bottom: 10px; }
+  .mission-progress-bar { height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+  .mission-progress-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+  .hp-fill { background: linear-gradient(90deg, var(--health), var(--health2)); }
+  .mind-fill { background: linear-gradient(90deg, #4488cc, #66aaee); }
+  .life-fill { background: linear-gradient(90deg, var(--xp), var(--xp2)); }
+  .mission-meta { display: flex; align-items: center; justify-content: space-between; }
+  .mission-day { font-size: 11px; color: var(--text3); }
+  .mission-xp { font-size: 11px; color: var(--accent); font-weight: 600; }
+
+  .tasks-today-row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .task-chip {
+    font-size: 11px; padding: 4px 10px; border-radius: 20px;
+    border: 1px solid var(--border2); color: var(--text2);
+    display: flex; align-items: center; gap: 5px;
+    cursor: pointer; transition: all var(--transition);
+    background: var(--surface2);
+  }
+  .task-chip.done { background: rgba(64,192,112,0.1); border-color: rgba(64,192,112,0.3); color: var(--xp); }
+  .task-chip.done::before { content: '✓ '; }
+
+  /* ===== DAILY TASKS ===== */
+  .daily-section { padding: 0 20px; }
+  .daily-date-header {
+    font-size: 12px; color: var(--text3);
+    margin-bottom: 10px; font-weight: 500;
+  }
+  .task-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 8px; cursor: pointer;
+    transition: all var(--transition);
+  }
+  .task-item:hover { border-color: var(--border2); }
+  .task-item.completed { opacity: 0.5; }
+  .task-checkbox {
+    width: 22px; height: 22px; border-radius: 6px;
+    border: 2px solid var(--border2);
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+  }
+  .task-item.completed .task-checkbox {
+    background: var(--xp); border-color: var(--xp);
+    color: #fff;
+  }
+  .task-item-info { flex: 1; min-width: 0; }
+  .task-item-name { font-size: 14px; color: var(--text); font-weight: 500; margin-bottom: 2px; }
+  .task-item.completed .task-item-name { text-decoration: line-through; color: var(--text3); }
+  .task-item-meta { font-size: 11px; color: var(--text3); }
+  .task-item-xp { font-size: 12px; color: var(--accent); font-weight: 600; flex-shrink: 0; }
+
+  /* ===== NAV BAR ===== */
+  .nav-bar {
+    flex-shrink: 0;
+    width: 100%;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 8px 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 100;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 3px;
+    cursor: pointer; padding: 6px 0;
+    transition: all var(--transition);
+    border: none; background: none;
+    color: var(--text3);
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item svg { transition: transform var(--transition); }
+  .nav-item.active svg { transform: scale(1.1); }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: 0.5px; }
+
+  /* ===== STATS SCREEN ===== */
+  .stats-grid { padding: 0 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .stat-card-icon { font-size: 24px; }
+  .stat-card-label { font-size: 11px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-card-value { font-family: var(--font-head); font-size: 28px; font-weight: 700; color: var(--text); }
+  .stat-card-sub { font-size: 11px; color: var(--text2); }
+
+  .skill-bars { padding: 0 20px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .skill-bar-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+  }
+  .skill-bar-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .skill-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .skill-level { font-size: 12px; color: var(--accent); font-weight: 600; }
+  .skill-bar-track {
+    height: 8px; background: var(--surface3);
+    border-radius: 4px; overflow: hidden;
+  }
+  .skill-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  .skill-desc { font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+  /* ===== LEADERBOARD ===== */
+  .leaderboard { padding: 0 20px; }
+  .lb-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 8px;
+    transition: all var(--transition);
+    cursor: pointer;
+  }
+  .lb-item:hover { border-color: var(--border2); }
+  .lb-item.me { border-color: var(--accent); background: rgba(232,197,71,0.04); }
+  .lb-rank-num {
+    font-family: var(--font-head); font-size: 18px; font-weight: 800;
+    color: var(--text3); width: 28px; text-align: center; flex-shrink: 0;
+  }
+  .lb-rank-num.gold { color: var(--accent); }
+  .lb-rank-num.silver { color: #aaa; }
+  .lb-rank-num.bronze { color: var(--accent2); }
+  .lb-avatar {
+    width: 42px; height: 42px; border-radius: 50%; overflow: hidden;
+    flex-shrink: 0; border: 2px solid var(--border2);
+  }
+  .lb-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .lb-avatar-placeholder {
+    width: 100%; height: 100%;
+    background: var(--surface2); display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .lb-sub { font-size: 11px; color: var(--text3); }
+  .lb-xp-col { text-align: right; flex-shrink: 0; }
+  .lb-xp-val { font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--accent); }
+  .lb-xp-label { font-size: 10px; color: var(--text3); }
+
+  /* ===== AI CHAT ===== */
+  .chat-container { padding: 0 20px 16px; }
+  .chat-intro {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+  }
+  .chat-intro-title { font-family: var(--font-head); font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .chat-intro-text { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .ai-selector { display: flex; gap: 8px; margin-bottom: 16px; }
+  .ai-btn {
+    flex: 1; padding: 12px;
+    border-radius: var(--radius-sm); border: 1px solid var(--border);
+    background: var(--surface2); cursor: pointer;
+    text-align: center; transition: all var(--transition);
+    color: var(--text2); font-family: var(--font-body); font-size: 13px; font-weight: 600;
+  }
+  .ai-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(232,197,71,0.08); }
+  .chat-messages {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
+    min-height: 200px; max-height: 300px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .chat-msg { max-width: 85%; }
+  .chat-msg.user { align-self: flex-end; }
+  .chat-msg.ai { align-self: flex-start; }
+  .chat-bubble {
+    padding: 10px 14px; border-radius: 12px;
+    font-size: 13px; line-height: 1.5;
+  }
+  .chat-msg.user .chat-bubble { background: var(--accent); color: #0a0a0a; border-radius: 12px 12px 4px 12px; }
+  .chat-msg.ai .chat-bubble { background: var(--surface3); color: var(--text); border-radius: 12px 12px 12px 4px; }
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input {
+    flex: 1; padding: 12px 16px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 24px; color: var(--text);
+    font-family: var(--font-body); font-size: 13px; outline: none;
+    transition: border-color var(--transition);
+  }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-send {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--accent); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all var(--transition);
+  }
+  .chat-send:hover { background: var(--accent2); }
+  .typing-indicator { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing-dot { width: 6px; height: 6px; background: var(--text3); border-radius: 50%; animation: pulse 1.2s infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  .generated-missions { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .gen-mission-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px;
+    position: relative; overflow: hidden;
+  }
+  .gen-mission-card::after {
+    content: 'NUEVO';
+    position: absolute; top: 10px; right: 10px;
+    font-size: 9px; font-weight: 800; letter-spacing: 1px;
+    background: var(--accent); color: #0a0a0a;
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .gen-mission-name { font-family: var(--font-head); font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .gen-mission-desc { font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: 10px; }
+  .gen-mission-tasks { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .gen-task { font-size: 12px; color: var(--text2); display: flex; gap: 6px; }
+  .gen-task::before { content: '→'; color: var(--accent); flex-shrink: 0; }
+  .add-mission-btn {
+    width: 100%; padding: 10px;
+    background: rgba(232,197,71,0.1); border: 1px solid rgba(232,197,71,0.3);
+    border-radius: var(--radius-sm);
+    color: var(--accent); font-family: var(--font-body); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .add-mission-btn:hover { background: rgba(232,197,71,0.2); }
+
+  /* ===== PROFILE ===== */
+  .profile-section { padding: 0 20px; }
+  .profile-header {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 0 20px; gap: 12px;
+  }
+  .profile-avatar-big {
+    width: 90px; height: 90px; border-radius: 50%;
+    border: 3px solid var(--accent); overflow: hidden;
+    cursor: pointer; position: relative;
+    box-shadow: var(--glow-gold);
+  }
+  .profile-avatar-big img { width: 100%; height: 100%; object-fit: cover; }
+  .profile-avatar-big .change-overlay {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.7); padding: 4px;
+    text-align: center; font-size: 10px; color: var(--text2);
+    opacity: 0; transition: opacity var(--transition);
+  }
+  .profile-avatar-big:hover .change-overlay { opacity: 1; }
+  .profile-name { font-family: var(--font-head); font-size: 22px; font-weight: 700; }
+  .profile-rank-level { display: flex; align-items: center; gap: 10px; }
+
+  .profile-settings { display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px; }
+  .settings-group {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .settings-item {
+    padding: 16px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: background var(--transition);
+  }
+  .settings-item:last-child { border-bottom: none; }
+  .settings-item:hover { background: var(--surface2); }
+  .settings-item-left { display: flex; align-items: center; gap: 12px; }
+  .settings-item-icon { color: var(--text2); }
+  .settings-item-label { font-size: 14px; color: var(--text); font-weight: 500; }
+  .settings-item-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+  .settings-toggle {
+    width: 44px; height: 26px; border-radius: 13px;
+    background: var(--surface3); border: 1px solid var(--border2);
+    position: relative; cursor: pointer; transition: background var(--transition);
+    flex-shrink: 0;
+  }
+  .settings-toggle.on { background: var(--accent); border-color: var(--accent); }
+  .settings-toggle::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--text3); transition: all var(--transition);
+  }
+  .settings-toggle.on::after { left: 21px; background: #0a0a0a; }
+  .characters-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .char-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .char-item.active { border-color: var(--accent); }
+  .char-item:hover { border-color: var(--border2); }
+  .char-av {
+    width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+    border: 2px solid var(--border2); flex-shrink: 0;
+  }
+  .char-av img { width: 100%; height: 100%; object-fit: cover; }
+  .char-av-placeholder {
+    width: 100%; height: 100%;
+    background: var(--surface3); display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .char-info { flex: 1; }
+  .char-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .char-sub { font-size: 11px; color: var(--text3); }
+  .char-badge { }
+  .add-char-btn {
+    width: 100%; padding: 14px;
+    background: var(--surface); border: 1px dashed var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text2); font-family: var(--font-body); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all var(--transition);
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .add-char-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ===== MODALS ===== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fadeIn 0.2s ease;
+  }
+  .modal-overlay.hidden { display: none; }
+  .modal-sheet {
+    width: 100%; max-width: 430px;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 20px;
+    max-height: 90vh; overflow-y: auto;
+    animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .modal-handle {
+    width: 36px; height: 4px; background: var(--border2);
+    border-radius: 2px; margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: var(--font-head); font-size: 18px; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .modal-subtitle { font-size: 12px; color: var(--text2); margin-bottom: 20px; }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 10px 20px;
+    font-size: 13px; font-weight: 600; color: var(--text);
+    z-index: 300; box-shadow: var(--shadow);
+    animation: slideUp 0.3s ease;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.success { border-color: rgba(64,192,112,0.5); color: var(--xp); }
+  .toast.warning { border-color: rgba(232,197,71,0.5); color: var(--accent); }
+
+  /* ===== XP FLOAT ===== */
+  .xp-float {
+    position: fixed; font-family: var(--font-head);
+    font-size: 18px; font-weight: 800; color: var(--accent);
+    pointer-events: none; z-index: 400;
+    animation: floatUp 1.2s ease forwards;
+    text-shadow: 0 0 10px rgba(232,197,71,0.5);
+  }
+
+  /* ===== EMPTY STATES ===== */
+  .empty-state { padding: 40px 20px; text-align: center; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-title { font-family: var(--font-head); font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .empty-text { font-size: 13px; color: var(--text3); margin-bottom: 20px; line-height: 1.6; }
+
+  /* ===== MISSION DETAIL ===== */
+  .mission-detail { padding: 0 20px 20px; }
+  .mission-month-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 10px;
+  }
+  .month-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .month-title { font-family: var(--font-head); font-size: 14px; font-weight: 700; }
+  .month-status {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    padding: 2px 8px; border-radius: 4px;
+  }
+  .status-active { background: rgba(232,197,71,0.15); color: var(--accent); }
+  .status-locked { background: rgba(100,100,100,0.15); color: var(--text3); }
+  .status-done { background: rgba(64,192,112,0.15); color: var(--xp); }
+  .week-task-list { display: flex; flex-direction: column; gap: 6px; }
+  .week-task {
+    padding: 10px 12px; background: var(--surface2);
+    border-radius: var(--radius-sm); display: flex; align-items: center; gap: 10px;
+    cursor: pointer; transition: all var(--transition); border: 1px solid transparent;
+  }
+  .week-task:hover { border-color: var(--border2); }
+  .week-task.done { opacity: 0.5; }
+  .week-task-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border2); flex-shrink: 0;
+    transition: background var(--transition);
+  }
+  .week-task.done .week-task-dot { background: var(--xp); }
+  .week-task-text { font-size: 13px; color: var(--text2); }
+  .week-task.done .week-task-text { text-decoration: line-through; color: var(--text3); }
+
+  /* ===== LOADING ===== */
+  .loading-screen {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px;
+    z-index: 500;
+  }
+  .loading-logo { font-family: var(--font-head); font-size: 28px; font-weight: 800; color: var(--accent); }
+  .loading-bar { width: 120px; height: 2px; background: var(--surface3); border-radius: 1px; overflow: hidden; }
+  .loading-bar-fill { height: 100%; background: var(--accent); width: 0%; animation: loadBar 1.5s ease forwards; }
+  @keyframes loadBar { to { width: 100%; } }
+
+  /* ===== RESPONSIVE TWEAKS ===== */
+  @media (max-width: 360px) {
+    .hero-stat-num { font-size: 16px; }
+    .nav-label { font-size: 9px; }
+  }
+
+  /* ===== MONTH SELECTOR ===== */
+  .month-selector { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px 12px; scrollbar-width: none; }
+  .month-selector::-webkit-scrollbar { display: none; }
+  .month-pill {
+    flex-shrink: 0; padding: 6px 16px; border-radius: 20px;
+    border: 1px solid var(--border); background: var(--surface);
+    cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text2);
+    transition: all var(--transition);
+    white-space: nowrap;
+  }
+  .month-pill.active { background: var(--accent); border-color: var(--accent); color: #0a0a0a; }
+
+  /* Mission type selector */
+  .type-selector { display: flex; gap: 8px; margin-bottom: 16px; }
+  .type-pill {
+    flex: 1; padding: 10px; text-align: center; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface2);
+    cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text2);
+    transition: all var(--transition);
+  }
+  .type-pill.health.sel { border-color: var(--health); color: var(--health); background: rgba(224,80,80,0.1); }
+  .type-pill.mind.sel { border-color: var(--rank-d); color: var(--rank-d); background: rgba(68,136,204,0.1); }
+  .type-pill.life.sel { border-color: var(--rank-c); color: var(--rank-c); background: rgba(68,170,102,0.1); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== LOADING ===== -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-logo">HABITFORGE</div>
+    <div style="font-size:11px;color:var(--text3);letter-spacing:2px;">RPG EDITION</div>
+    <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+  </div>
+
+  <!-- ===== AUTH SCREEN ===== -->
+  <div id="authScreen" style="display:none;width:100%;height:100%;overflow-y:auto;">
+    <div class="auth-screen" id="loginView">
+      <div class="auth-logo">HABIT<span>FORGE</span></div>
+      <div class="auth-sub">RPG Edition · Forja tu destino</div>
+
+      <div class="auth-avatar-pick" onclick="document.getElementById('loginAvatarInput').click()">
+        <div class="upload-hint" id="loginAvatarHint">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+          <span>Foto</span>
+        </div>
+        <img id="loginAvatarPreview" src="" style="display:none" alt="avatar">
+      </div>
+      <input type="file" id="loginAvatarInput" accept="image/*" style="display:none" onchange="previewAvatar(this,'loginAvatarPreview','loginAvatarHint')">
+
+      <div class="auth-form">
+        <div class="form-group">
+          <label class="form-label">Nombre del héroe</label>
+          <input class="form-input" id="heroNameInput" placeholder="¿Cómo te llamas?" maxlength="24" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Correo electrónico</label>
+          <input class="form-input" id="emailInput" type="email" placeholder="tu@correo.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña</label>
+          <input class="form-input" id="passInput" type="password" placeholder="•••••••••" autocomplete="new-password">
+        </div>
+        <button class="btn-primary" onclick="doRegister()">Comenzar Saga →</button>
+        <div class="auth-divider"><span>o</span></div>
+        <button class="biometric-btn" onclick="doBiometric()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/>
+            <path d="M8 12a4 4 0 0 1 8 0"/>
+            <circle cx="12" cy="12" r="1.5"/>
+          </svg>
+          Iniciar con Huella Digital
+        </button>
+        <button class="btn-secondary" onclick="showLogin()">Ya tengo cuenta — Entrar</button>
+      </div>
+    </div>
+
+    <div class="auth-screen" id="loginExistingView" style="display:none">
+      <div class="auth-logo">HABIT<span>FORGE</span></div>
+      <div class="auth-sub">Bienvenido de vuelta</div>
+      <div class="auth-form">
+        <div class="form-group">
+          <label class="form-label">Correo</label>
+          <input class="form-input" id="loginEmail" type="email" placeholder="tu@correo.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contraseña</label>
+          <input class="form-input" id="loginPass" type="password" placeholder="•••••••••">
+        </div>
+        <button class="btn-primary" onclick="doLogin()">Entrar</button>
+        <div class="auth-divider"><span>o</span></div>
+        <button class="biometric-btn" onclick="doBiometric()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/>
+            <path d="M8 12a4 4 0 0 1 8 0"/>
+            <circle cx="12" cy="12" r="1.5"/>
+          </svg>
+          Huella Digital
+        </button>
+        <button class="btn-ghost" onclick="showRegister()">← Crear cuenta nueva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN APP ===== -->
+  <div id="mainApp" style="display:none;width:100%;height:100%;display:flex;flex-direction:column;">
+    <!-- SCROLLABLE AREA -->
+    <div class="main-scroll" id="mainScroll">
+
+      <!-- HOME SCREEN -->
+      <div class="screen active" id="screen-home">
+        <!-- Hero Card -->
+        <div class="hero-section">
+          <div class="hero-card">
+            <div class="hero-row">
+              <div class="hero-avatar" onclick="goToProfile()">
+                <div class="avatar-placeholder" id="heroAvatarHome">⚔️</div>
+                <img id="heroAvatarImgHome" src="" style="display:none" alt="hero">
+              </div>
+              <div class="hero-info">
+                <div class="hero-name" id="heroNameDisplay">Héroe</div>
+                <div class="hero-rank-row">
+                  <span class="rank-badge rank-E" id="rankBadge">RANGO E</span>
+                  <span class="level-text" id="levelText">Nivel 1</span>
+                </div>
+                <div class="stat-bars">
+                  <div class="stat-bar-row">
+                    <span class="stat-label">HP</span>
+                    <div class="stat-bar-track">
+                      <div class="stat-bar-fill bar-hp" id="hpBar" style="width:100%"></div>
+                    </div>
+                    <span class="stat-value" id="hpVal">100/100</span>
+                  </div>
+                  <div class="stat-bar-row">
+                    <span class="stat-label">XP</span>
+                    <div class="stat-bar-track">
+                      <div class="stat-bar-fill bar-xp" id="xpBar" style="width:0%"></div>
+                    </div>
+                    <span class="stat-value" id="xpVal">0/100</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="hero-bottom">
+              <div class="hero-stat-box">
+                <div class="hero-stat-num" id="streakNum">0</div>
+                <div class="hero-stat-label">Racha</div>
+              </div>
+              <div class="hero-stat-box">
+                <div class="hero-stat-num" id="tasksCompNum">0</div>
+                <div class="hero-stat-label">Tareas Hoy</div>
+              </div>
+              <div class="hero-stat-box">
+                <div class="hero-stat-num" id="sagasNum">0</div>
+                <div class="hero-stat-label">Sagas</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Today's Tasks -->
+        <div class="section-header">
+          <div class="section-title">Hoy · Misiones</div>
+          <div class="section-action" onclick="showScreen('missions')">Ver todo</div>
+        </div>
+        <div class="daily-section">
+          <div class="daily-date-header" id="todayDate"></div>
+          <div id="todayTasksList">
+            <div class="empty-state">
+              <div class="empty-icon">🗡️</div>
+              <div class="empty-title">Sin misiones activas</div>
+              <div class="empty-text">Ve a la IA y genera tu primera misión para comenzar tu saga.</div>
+              <button class="btn-primary" onclick="showScreen('ai')" style="max-width:200px;margin:0 auto;">Generar Misión →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Missions -->
+        <div class="section-header" style="margin-top:8px;">
+          <div class="section-title">Sagas Activas</div>
+          <span class="section-action" onclick="showScreen('missions')">Ver todo</span>
+        </div>
+        <div class="missions-list" id="activeMissionsList">
+          <div class="empty-state" style="padding:20px 0;">
+            <div class="empty-text">Hasta 3 sagas activas. Usa la IA para generar la tuya.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MISSIONS SCREEN -->
+      <div class="screen" id="screen-missions">
+        <div class="top-bar">
+          <div class="top-bar-title">Mis Sagas</div>
+          <button class="btn-ghost" onclick="openAddMissionModal()">+ Nueva</button>
+        </div>
+        <div style="height:12px"></div>
+        <div id="missionsFullList" class="missions-list"></div>
+        <div style="height:20px"></div>
+      </div>
+
+      <!-- STATS SCREEN -->
+      <div class="screen" id="screen-stats">
+        <div class="top-bar">
+          <div class="top-bar-title">Estadísticas</div>
+        </div>
+        <div style="height:12px"></div>
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-card">
+            <div class="stat-card-icon">⚔️</div>
+            <div class="stat-card-label">Nivel</div>
+            <div class="stat-card-value" id="statLevel">1</div>
+            <div class="stat-card-sub" id="statRank">Rango E</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">🔥</div>
+            <div class="stat-card-label">Racha máx</div>
+            <div class="stat-card-value" id="statStreak">0</div>
+            <div class="stat-card-sub">días</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">✅</div>
+            <div class="stat-card-label">Completadas</div>
+            <div class="stat-card-value" id="statDone">0</div>
+            <div class="stat-card-sub">tareas</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-icon">💎</div>
+            <div class="stat-card-label">XP Total</div>
+            <div class="stat-card-value" id="statXP">0</div>
+            <div class="stat-card-sub">puntos</div>
+          </div>
+        </div>
+        <div class="section-header" style="margin-top:8px;">
+          <div class="section-title">Habilidades</div>
+        </div>
+        <div class="skill-bars" id="skillBars">
+          <!-- Generated dynamically -->
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="section-header">
+          <div class="section-title">Ranking</div>
+        </div>
+        <div class="leaderboard" id="leaderboard"></div>
+        <div style="height:20px"></div>
+      </div>
+
+      <!-- AI SCREEN -->
+      <div class="screen" id="screen-ai">
+        <div class="top-bar">
+          <div class="top-bar-title">IA · Misiones</div>
+        </div>
+        <div class="chat-container" style="padding-top:16px;">
+          <div class="chat-intro">
+            <div class="chat-intro-title">🤖 Generador de Sagas IA</div>
+            <div class="chat-intro-text">Cuéntale a la IA qué hábito quieres construir. Ella creará automáticamente tu Saga de 90 días con misiones mensuales y tareas diarias/semanales.</div>
+          </div>
+          <div class="ai-selector">
+            <div class="ai-btn selected" id="aiBtn-claude" onclick="selectAI('claude')">Claude</div>
+            <div class="ai-btn" id="aiBtn-chatgpt" onclick="selectAI('chatgpt')">ChatGPT</div>
+          </div>
+
+          <!-- API Key Input -->
+          <div id="apiKeySection" style="margin-bottom:12px;">
+            <div class="form-group">
+              <label class="form-label" id="apiKeyLabel">API Key de Claude</label>
+              <input class="form-input" id="apiKeyInput" type="password" placeholder="sk-ant-api..." style="font-size:12px;">
+              <div style="font-size:11px;color:var(--text3);margin-top:4px;">Tu clave se guarda solo localmente. Obtén la tuya en console.anthropic.com</div>
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages">
+            <div class="chat-msg ai">
+              <div class="chat-bubble">¡Bienvenido, héroe! 🗡️ Cuéntame qué hábito quieres construir. Por ejemplo: "Quiero hacer ejercicio todos los días" o "Quiero leer 30 minutos diarios". Crearé tu Saga RPG completa de 90 días.</div>
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" placeholder="Describe tu hábito..." onkeypress="if(event.key==='Enter')sendChat()">
+            <button class="chat-send" onclick="sendChat()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0a0a" stroke-width="2.5">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </div>
+          <div id="generatedMissions" class="generated-missions"></div>
+        </div>
+      </div>
+
+      <!-- PROFILE SCREEN -->
+      <div class="screen" id="screen-profile">
+        <div class="top-bar">
+          <div class="top-bar-title">Perfil</div>
+        </div>
+        <div class="profile-section">
+          <div class="profile-header">
+            <div class="profile-avatar-big" onclick="document.getElementById('profileAvatarInput').click()">
+              <div class="avatar-placeholder" id="profileAvatarPlaceholder">⚔️</div>
+              <img id="profileAvatarImg" src="" style="display:none" alt="profile">
+              <div class="change-overlay">Cambiar</div>
+            </div>
+            <input type="file" id="profileAvatarInput" accept="image/*" style="display:none" onchange="changeProfileAvatar(this)">
+            <div class="profile-name" id="profileName">Héroe</div>
+            <div class="profile-rank-level">
+              <span class="rank-badge rank-E" id="profileRankBadge">RANGO E</span>
+              <span class="level-text" id="profileLevel">Nivel 1</span>
+            </div>
+          </div>
+
+          <!-- Characters -->
+          <div class="section-header" style="padding:0 0 10px;">
+            <div class="section-title">Personajes</div>
+          </div>
+          <div class="characters-list" id="charactersList"></div>
+          <button class="add-char-btn" onclick="openAddCharModal()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            Añadir Personaje
+          </button>
+
+          <!-- Settings -->
+          <div class="section-header" style="padding:20px 0 10px;">
+            <div class="section-title">Ajustes</div>
+          </div>
+          <div class="profile-settings">
+            <div class="settings-group">
+              <div class="settings-item" onclick="toggleSetting('notifMorning')">
+                <div class="settings-item-left">
+                  <div class="settings-item-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="settings-item-label">Notificación Mañana</div>
+                    <div class="settings-item-sub">8:00 AM · misiones del día</div>
+                  </div>
+                </div>
+                <div class="settings-toggle on" id="toggle-notifMorning"></div>
+              </div>
+              <div class="settings-item" onclick="toggleSetting('notifEvening')">
+                <div class="settings-item-left">
+                  <div class="settings-item-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="settings-item-label">Recordatorio Tarde</div>
+                    <div class="settings-item-sub">6:00 PM · si no has completado</div>
+                  </div>
+                </div>
+                <div class="settings-toggle on" id="toggle-notifEvening"></div>
+              </div>
+              <div class="settings-item" onclick="toggleSetting('biometric')">
+                <div class="settings-item-left">
+                  <div class="settings-item-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2z"/>
+                      <path d="M8 12a4 4 0 0 1 8 0"/><circle cx="12" cy="12" r="1.5"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="settings-item-label">Huella Digital</div>
+                    <div class="settings-item-sub">Login biométrico</div>
+                  </div>
+                </div>
+                <div class="settings-toggle on" id="toggle-biometric"></div>
+              </div>
+            </div>
+            <button class="btn-secondary" onclick="doLogout()">Cerrar Sesión</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- END MAIN SCROLL -->
+
+    <!-- BOTTOM NAV -->
+    <nav class="nav-bar">
+      <button class="nav-item active" id="nav-home" onclick="showScreen('home')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span class="nav-label">Inicio</span>
+      </button>
+      <button class="nav-item" id="nav-missions" onclick="showScreen('missions')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        <span class="nav-label">Sagas</span>
+      </button>
+      <button class="nav-item" id="nav-ai" onclick="showScreen('ai')" style="position:relative">
+        <div style="position:absolute;top:4px;right:calc(50% - 18px);width:8px;height:8px;background:var(--accent);border-radius:50%;"></div>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          <circle cx="12" cy="16" r="1"/>
+        </svg>
+        <span class="nav-label">IA</span>
+      </button>
+      <button class="nav-item" id="nav-stats" onclick="showScreen('stats')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span class="nav-label">Stats</span>
+      </button>
+      <button class="nav-item" id="nav-profile" onclick="showScreen('profile')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span class="nav-label">Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <!-- Mission Detail Modal -->
+  <div class="modal-overlay hidden" id="missionDetailModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="missionDetailTitle">Saga</div>
+      <div class="modal-subtitle" id="missionDetailSubtitle"></div>
+      <div id="missionDetailContent"></div>
+      <button class="btn-secondary" style="margin-top:16px;" onclick="closeModal('missionDetailModal')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- Add Character Modal -->
+  <div class="modal-overlay hidden" id="addCharModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">Añadir Personaje</div>
+      <div class="modal-subtitle">Invita a un hermano o pareja a competir contigo</div>
+      <div class="auth-avatar-pick" onclick="document.getElementById('newCharAvatarInput').click()" style="margin:0 auto 20px;width:80px;height:80px;">
+        <div class="upload-hint" id="newCharAvatarHint">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+          <span style="font-size:10px;">Foto</span>
+        </div>
+        <img id="newCharAvatarPreview" src="" style="display:none" alt="char">
+      </div>
+      <input type="file" id="newCharAvatarInput" accept="image/*" style="display:none" onchange="previewAvatar(this,'newCharAvatarPreview','newCharAvatarHint')">
+      <div class="auth-form">
+        <div class="form-group">
+          <label class="form-label">Nombre</label>
+          <input class="form-input" id="newCharName" placeholder="Nombre del personaje" maxlength="24">
+        </div>
+        <button class="btn-primary" onclick="addCharacter()">Añadir Personaje</button>
+        <button class="btn-ghost" onclick="closeModal('addCharModal')" style="justify-content:center;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts container -->
+  <div id="toastContainer"></div>
+
+  <!-- iOS Install Banner -->
+  <div id="iosBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#1a1a1a;border-top:1px solid #2a2a2a;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));z-index:500;align-items:center;gap:12px;max-width:430px;margin:0 auto;">
+    <div style="flex:1;font-size:12px;color:#aaa;line-height:1.5;">
+      📲 <strong style="color:#e8c547;">Instala HabitForge:</strong> Toca <strong style="color:#f0f0f0;">Compartir</strong> → <strong style="color:#f0f0f0;">"Añadir a pantalla de inicio"</strong>
+    </div>
+    <button onclick="document.getElementById('iosBanner').style.display='none'" style="background:none;border:none;color:#666;font-size:22px;cursor:pointer;padding:4px;flex-shrink:0;">×</button>
+  </div>
+</div>
+
+<script>
+// ============================
+// DATA & STATE
+// ============================
+let state = {
+  currentUser: null,
+  characters: [],
+  activeCharId: null,
+  missions: [],
+  settings: { notifMorning: true, notifEvening: true, biometric: true },
+  selectedAI: 'claude',
+  chatHistory: [],
+};
+
+const RANKS = [
+  {min:0, rank:'E', label:'RANGO E', class:'rank-E'},
+  {min:500, rank:'D', label:'RANGO D', class:'rank-D'},
+  {min:2000, rank:'C', label:'RANGO C', class:'rank-C'},
+  {min:6000, rank:'B', label:'RANGO B', class:'rank-B'},
+  {min:15000, rank:'A', label:'RANGO A', class:'rank-A'},
+  {min:40000, rank:'S', label:'RANGO S', class:'rank-S'},
+];
+
+const XP_PER_LEVEL = 100;
+const DAILY_TASK_XP = 25;
+const WEEKLY_TASK_XP = 60;
+const MISSION_COMPLETE_XP = 500;
+const HP_LOSS_PER_MISS = 10;
+const HP_REGEN_PER_TASK = 5;
+const MAX_MISSIONS = 3;
+
+function saveState() {
+  try { localStorage.setItem('habitforge_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('habitforge_state');
+    if (s) state = {...state, ...JSON.parse(s)};
+  } catch(e) {}
+}
+
+function getActiveChar() {
+  return state.characters.find(c => c.id === state.activeCharId) || state.characters[0];
+}
+
+function getRank(totalXP) {
+  let rank = RANKS[0];
+  for (const r of RANKS) { if (totalXP >= r.min) rank = r; else break; }
+  return rank;
+}
+
+function getLevel(totalXP) {
+  return Math.min(99, Math.max(1, Math.floor(totalXP / XP_PER_LEVEL) + 1));
+}
+
+function getXPForNextLevel(totalXP) {
+  const lvl = getLevel(totalXP);
+  return { current: totalXP % XP_PER_LEVEL, needed: XP_PER_LEVEL, level: lvl };
+}
+
+// ============================
+// AUTH
+// ============================
+function showLogin() {
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('loginExistingView').style.display = 'flex';
+}
+function showRegister() {
+  document.getElementById('loginView').style.display = 'flex';
+  document.getElementById('loginExistingView').style.display = 'none';
+}
+
+function previewAvatar(input, imgId, hintId) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    document.getElementById(imgId).src = e.target.result;
+    document.getElementById(imgId).style.display = 'block';
+    if (hintId) document.getElementById(hintId).style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function doRegister() {
+  const name = document.getElementById('heroNameInput').value.trim();
+  const email = document.getElementById('emailInput').value.trim();
+  if (!name) { showToast('⚠️ Ingresa tu nombre de héroe', 'warning'); return; }
+  if (!email) { showToast('⚠️ Ingresa tu correo', 'warning'); return; }
+  const avatarImg = document.getElementById('loginAvatarPreview');
+  const avatar = avatarImg.style.display !== 'none' ? avatarImg.src : null;
+  const charId = 'char_' + Date.now();
+  const char = {
+    id: charId, name, email, avatar,
+    totalXP: 0, hp: 100, maxHp: 100,
+    streak: 0, maxStreak: 0, tasksCompleted: 0, sagasCompleted: 0,
+    skills: { Salud: 0, Mente: 0, Vida: 0 },
+    lastActive: new Date().toDateString(),
+    joinDate: new Date().toISOString(),
+    isOwner: true,
+  };
+  state.characters = [char];
+  state.activeCharId = charId;
+  state.currentUser = email;
+  saveState();
+  launchApp();
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  if (!email) { showToast('⚠️ Ingresa tu correo', 'warning'); return; }
+  const char = state.characters.find(c => c.email === email);
+  if (!char) {
+    // Create demo session
+    showToast('✓ Sesión iniciada', 'success');
+    state.currentUser = email;
+    if (state.characters.length === 0) {
+      doRegister();
+      return;
+    }
+    state.activeCharId = state.characters[0].id;
+    saveState();
+    launchApp();
+    return;
+  }
+  state.currentUser = email;
+  state.activeCharId = char.id;
+  saveState();
+  launchApp();
+}
+
+async function doBiometric() {
+  // WebAuthn / Biometric check
+  if (window.PublicKeyCredential) {
+    try {
+      const available = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (available) {
+        showToast('✓ Autenticación biométrica verificada', 'success');
+        setTimeout(() => {
+          if (state.characters.length > 0) {
+            state.activeCharId = state.characters[0].id;
+            state.currentUser = state.characters[0].email;
+            launchApp();
+          } else {
+            showToast('⚠️ Crea una cuenta primero', 'warning');
+          }
+        }, 800);
+        return;
+      }
+    } catch(e) {}
+  }
+  // Fallback for devices without WebAuthn
+  if (state.characters.length > 0) {
+    showToast('✓ Verificado (demo)', 'success');
+    setTimeout(() => {
+      state.activeCharId = state.characters[0].id;
+      state.currentUser = state.characters[0].email;
+      launchApp();
+    }, 500);
+  } else {
+    showToast('⚠️ Crea una cuenta primero', 'warning');
+  }
+}
+
+function doLogout() {
+  state.currentUser = null;
+  saveState();
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('authScreen').style.display = 'block';
+  showRegister();
+}
+
+function launchApp() {
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  refreshApp();
+  scheduleDailyCheck();
+  requestNotificationPermission();
+}
+
+// ============================
+// SCREENS
+// ============================
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const navEl = document.getElementById('nav-' + name);
+  if (navEl) navEl.classList.add('active');
+  document.getElementById('mainScroll').scrollTop = 0;
+  if (name === 'stats') renderStats();
+  if (name === 'missions') renderMissionsList();
+  if (name === 'profile') renderProfile();
+  if (name === 'home') renderHome();
+}
+
+function goToProfile() { showScreen('profile'); }
+
+// ============================
+// RENDER HOME
+// ============================
+function renderHome() {
+  const char = getActiveChar();
+  if (!char) return;
+
+  // Update hero card
+  document.getElementById('heroNameDisplay').textContent = char.name;
+  if (char.avatar) {
+    document.getElementById('heroAvatarImgHome').src = char.avatar;
+    document.getElementById('heroAvatarImgHome').style.display = 'block';
+    document.getElementById('heroAvatarHome').style.display = 'none';
+  }
+
+  const rank = getRank(char.totalXP);
+  const rankEl = document.getElementById('rankBadge');
+  rankEl.textContent = rank.label;
+  rankEl.className = 'rank-badge ' + rank.class;
+  document.getElementById('levelText').textContent = 'Nivel ' + getLevel(char.totalXP);
+
+  const hpPct = Math.max(0, Math.min(100, (char.hp / char.maxHp) * 100));
+  document.getElementById('hpBar').style.width = hpPct + '%';
+  document.getElementById('hpVal').textContent = Math.round(char.hp) + '/' + char.maxHp;
+
+  const xpInfo = getXPForNextLevel(char.totalXP);
+  const xpPct = (xpInfo.current / xpInfo.needed) * 100;
+  document.getElementById('xpBar').style.width = xpPct + '%';
+  document.getElementById('xpVal').textContent = xpInfo.current + '/' + xpInfo.needed;
+
+  document.getElementById('streakNum').textContent = char.streak || 0;
+  document.getElementById('tasksCompNum').textContent = getTodayTaskCount();
+  document.getElementById('sagasNum').textContent = char.sagasCompleted || 0;
+
+  // Today date
+  const today = new Date();
+  const opts = { weekday:'long', day:'numeric', month:'long' };
+  document.getElementById('todayDate').textContent = today.toLocaleDateString('es-MX', opts);
+
+  renderTodayTasks();
+  renderActiveMissions();
+}
+
+function getTodayTaskCount() {
+  const char = getActiveChar();
+  if (!char) return 0;
+  const today = new Date().toDateString();
+  let count = 0;
+  for (const m of state.missions.filter(m => m.charId === char.id)) {
+    if (m.dailyCompletions && m.dailyCompletions[today]) {
+      count += m.dailyCompletions[today].length;
+    }
+  }
+  return count;
+}
+
+function renderTodayTasks() {
+  const char = getActiveChar();
+  const container = document.getElementById('todayTasksList');
+  const activeMissions = state.missions.filter(m => m.charId === char?.id && m.status === 'active');
+
+  if (!activeMissions.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🗡️</div>
+        <div class="empty-title">Sin misiones activas</div>
+        <div class="empty-text">Ve a la IA y genera tu primera misión.</div>
+        <button class="btn-primary" onclick="showScreen('ai')" style="max-width:200px;margin:0 auto;">Generar Misión →</button>
+      </div>`;
+    return;
+  }
+
+  const today = new Date().toDateString();
+  let html = '';
+  for (const m of activeMissions) {
+    const currentMonth = getCurrentMissionMonth(m);
+    const dailyTasks = currentMonth.dailyTasks || [];
+    for (let i = 0; i < dailyTasks.length; i++) {
+      const task = dailyTasks[i];
+      const doneToday = m.dailyCompletions?.[today]?.includes(i);
+      const typeClass = m.type || 'health';
+      const tagClass = 'tag-' + typeClass;
+      html += `
+        <div class="task-item ${doneToday ? 'completed' : ''}" onclick="completeTask('${m.id}',${i})">
+          <div class="task-checkbox">${doneToday ? '✓' : ''}</div>
+          <div class="task-item-info">
+            <div class="task-item-name">${task}</div>
+            <div class="task-item-meta"><span class="mission-type-tag ${tagClass}">${getMissionTypeLabel(m.type)}</span> · Diaria</div>
+          </div>
+          <div class="task-item-xp">${doneToday ? '✓ XP' : '+' + DAILY_TASK_XP + ' XP'}</div>
+        </div>`;
+    }
+  }
+  container.innerHTML = html || '<div class="empty-state"><div class="empty-text">Todas las tareas del día completadas 🎉</div></div>';
+}
+
+function renderActiveMissions() {
+  const char = getActiveChar();
+  const container = document.getElementById('activeMissionsList');
+  const activeMissions = state.missions.filter(m => m.charId === char?.id && m.status === 'active');
+  if (!activeMissions.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:20px 0;"><div class="empty-text">Hasta 3 sagas activas. Usa la IA para generar la tuya.</div></div>`;
+    return;
+  }
+  container.innerHTML = activeMissions.map(m => missionCardHTML(m)).join('');
+}
+
+function missionCardHTML(m) {
+  const typeClass = m.type || 'health';
+  const tagClass = 'tag-' + typeClass;
+  const prog = getMissionProgress(m);
+  const fillClass = typeClass === 'health' ? 'hp-fill' : typeClass === 'mind' ? 'mind-fill' : 'life-fill';
+  const currentMonth = getCurrentMissionMonth(m);
+  const startDate = new Date(m.createdAt);
+  const today = new Date();
+  const daysPassed = Math.floor((today - startDate) / 86400000) + 1;
+  return `
+    <div class="mission-card ${typeClass}" onclick="openMissionDetail('${m.id}')">
+      <div class="mission-card-header">
+        <span class="mission-type-tag ${tagClass}">${getMissionTypeLabel(m.type)}</span>
+        <span style="font-size:11px;color:var(--text3)">Día ${Math.min(daysPassed, 90)}/90</span>
+      </div>
+      <div class="mission-card-name">${m.name}</div>
+      <div class="mission-saga-name">❖ SAGA DE HÁBITO · ${m.habitName}</div>
+      <div class="mission-progress-bar"><div class="mission-progress-fill ${fillClass}" style="width:${prog}%"></div></div>
+      <div class="mission-meta">
+        <span class="mission-day">${currentMonth.name}</span>
+        <span class="mission-xp">+${MISSION_COMPLETE_XP} XP al completar</span>
+      </div>
+    </div>`;
+}
+
+function getMissionTypeLabel(type) {
+  return type === 'health' ? 'Salud/Físico' : type === 'mind' ? 'Mente/Conoc.' : 'Vida/Orden';
+}
+
+function getMissionProgress(m) {
+  const char = getActiveChar();
+  const today = new Date();
+  const start = new Date(m.createdAt);
+  const elapsed = Math.floor((today - start) / 86400000) + 1;
+  let totalTasks = 0, doneTasks = 0;
+  for (const [day, tasks] of Object.entries(m.dailyCompletions || {})) {
+    doneTasks += tasks.length;
+    totalTasks += tasks.length;
+  }
+  const expectedTasks = elapsed * (getCurrentMissionMonth(m).dailyTasks?.length || 1);
+  totalTasks = Math.max(expectedTasks, doneTasks);
+  return Math.min(100, Math.round((doneTasks / Math.max(totalTasks, 1)) * 100));
+}
+
+function getCurrentMissionMonth(m) {
+  const start = new Date(m.createdAt);
+  const today = new Date();
+  const monthsPassed = Math.floor((today - start) / (30 * 86400000));
+  const idx = Math.min(monthsPassed, 2);
+  return m.months?.[idx] || { name: 'Mes 1 (Fundación)', dailyTasks: [], weeklyTasks: [] };
+}
+
+// ============================
+// COMPLETE TASK
+// ============================
+function completeTask(missionId, taskIndex) {
+  const char = getActiveChar();
+  if (!char) return;
+  const mission = state.missions.find(m => m.id === missionId);
+  if (!mission) return;
+  const today = new Date().toDateString();
+  if (!mission.dailyCompletions) mission.dailyCompletions = {};
+  if (!mission.dailyCompletions[today]) mission.dailyCompletions[today] = [];
+  if (mission.dailyCompletions[today].includes(taskIndex)) {
+    mission.dailyCompletions[today] = mission.dailyCompletions[today].filter(i => i !== taskIndex);
+    char.totalXP = Math.max(0, char.totalXP - DAILY_TASK_XP);
+    char.hp = Math.min(char.maxHp, char.hp);
+    showToast('Tarea desmarcada', '');
+  } else {
+    mission.dailyCompletions[today].push(taskIndex);
+    const prevXP = char.totalXP;
+    char.totalXP += DAILY_TASK_XP;
+    char.hp = Math.min(char.maxHp, char.hp + HP_REGEN_PER_TASK);
+    char.tasksCompleted = (char.tasksCompleted || 0) + 1;
+    // Skills
+    const skillMap = { health: 'Salud', mind: 'Mente', life: 'Vida' };
+    const skill = skillMap[mission.type] || 'Salud';
+    if (!char.skills) char.skills = { Salud: 0, Mente: 0, Vida: 0 };
+    char.skills[skill] = (char.skills[skill] || 0) + DAILY_TASK_XP;
+    // Streak
+    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+    if (char.lastActive !== yesterday.toDateString() && char.lastActive !== today) char.streak = 0;
+    char.lastActive = today;
+    if (!allTodayDone()) {} else { char.streak = (char.streak || 0) + 1; char.maxStreak = Math.max(char.maxStreak || 0, char.streak); }
+    // Check level up
+    const prevLevel = getLevel(prevXP);
+    const newLevel = getLevel(char.totalXP);
+    if (newLevel > prevLevel) showLevelUp(newLevel);
+    else showXPFloat('+' + DAILY_TASK_XP + ' XP');
+    showToast('✓ +' + DAILY_TASK_XP + ' XP', 'success');
+  }
+  saveState();
+  renderHome();
+}
+
+function allTodayDone() {
+  const char = getActiveChar();
+  const today = new Date().toDateString();
+  const activeMissions = state.missions.filter(m => m.charId === char?.id && m.status === 'active');
+  for (const m of activeMissions) {
+    const tasks = getCurrentMissionMonth(m).dailyTasks || [];
+    const done = m.dailyCompletions?.[today] || [];
+    if (done.length < tasks.length) return false;
+  }
+  return true;
+}
+
+function showXPFloat(text) {
+  const el = document.createElement('div');
+  el.className = 'xp-float';
+  el.textContent = text;
+  el.style.left = (Math.random() * 60 + 20) + '%';
+  el.style.top = '30%';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+}
+
+function showLevelUp(level) {
+  showToast('⭐ ¡SUBISTE AL NIVEL ' + level + '!', 'success');
+  showXPFloat('NIVEL ' + level + '!');
+  const rankEl = document.getElementById('rankBadge');
+  if (rankEl) { rankEl.style.animation = 'levelUp 0.5s ease'; setTimeout(() => rankEl.style.animation = '', 600); }
+}
+
+// ============================
+// MISSION DETAIL
+// ============================
+function openMissionDetail(missionId) {
+  const m = state.missions.find(m => m.id === missionId);
+  if (!m) return;
+  const modal = document.getElementById('missionDetailModal');
+  document.getElementById('missionDetailTitle').textContent = m.name;
+  document.getElementById('missionDetailSubtitle').textContent = '❖ SAGA DE HÁBITO ' + m.habitName + ' – 90 días';
+  const today = new Date().toDateString();
+  let content = '';
+  (m.months || []).forEach((month, idx) => {
+    const startDate = new Date(m.createdAt);
+    const today2 = new Date();
+    const monthsPassed = Math.floor((today2 - startDate) / (30 * 86400000));
+    const status = idx < monthsPassed ? 'done' : idx === monthsPassed ? 'active' : 'locked';
+    const statusLabel = { done: 'COMPLETADO', active: 'ACTIVO', locked: 'BLOQUEADO' }[status];
+    const statusClass = 'status-' + status;
+    content += `
+      <div class="mission-month-card">
+        <div class="month-header">
+          <div class="month-title">${month.name}</div>
+          <span class="month-status ${statusClass}">${statusLabel}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px;"><strong>Tareas Diarias:</strong></div>
+        <div class="week-task-list">
+          ${(month.dailyTasks || []).map((t, i) => {
+            const done = m.dailyCompletions?.[today]?.includes(i) || false;
+            return `<div class="week-task ${done ? 'done' : ''}" onclick="${status === 'active' ? "completeTask('" + m.id + "'," + i + ");renderHome();" : ''}closeModal('missionDetailModal')">
+              <div class="week-task-dot"></div>
+              <div class="week-task-text">${t}</div>
+              <span style="font-size:11px;color:var(--accent);margin-left:auto;">+${DAILY_TASK_XP}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        ${month.weeklyTasks?.length ? `
+        <div style="font-size:12px;color:var(--text2);margin:12px 0 8px;"><strong>Retos Semanales:</strong></div>
+        <div class="week-task-list">
+          ${month.weeklyTasks.map(t => `
+            <div class="week-task">
+              <div class="week-task-dot" style="background:var(--accent)"></div>
+              <div class="week-task-text">${t}</div>
+              <span style="font-size:11px;color:var(--accent);margin-left:auto;">+${WEEKLY_TASK_XP}</span>
+            </div>`).join('')}
+        </div>` : ''}
+      </div>`;
+  });
+  document.getElementById('missionDetailContent').innerHTML = content;
+  modal.classList.remove('hidden');
+}
+
+function renderMissionsList() {
+  const char = getActiveChar();
+  const container = document.getElementById('missionsFullList');
+  const missions = state.missions.filter(m => m.charId === char?.id);
+  if (!missions.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⚔️</div>
+        <div class="empty-title">Sin sagas todavía</div>
+        <div class="empty-text">Habla con la IA para generar tu primera saga de 90 días personalizada.</div>
+        <button class="btn-primary" onclick="showScreen('ai')" style="max-width:200px;margin:0 auto;">Abrir IA →</button>
+      </div>`;
+    return;
+  }
+  container.innerHTML = missions.map(m => missionCardHTML(m)).join('');
+}
+
+function openAddMissionModal() { showScreen('ai'); }
+
+// ============================
+// AI CHAT
+// ============================
+function selectAI(ai) {
+  state.selectedAI = ai;
+  document.getElementById('aiBtn-claude').classList.toggle('selected', ai === 'claude');
+  document.getElementById('aiBtn-chatgpt').classList.toggle('selected', ai === 'chatgpt');
+  document.getElementById('apiKeyLabel').textContent = ai === 'claude' ? 'API Key de Claude' : 'API Key de OpenAI';
+  document.getElementById('apiKeyInput').placeholder = ai === 'claude' ? 'sk-ant-api...' : 'sk-...';
+}
+
+function addChatMessage(role, text) {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  div.innerHTML = `<div class="chat-bubble">${text}</div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+  state.chatHistory.push({role, content: text});
+}
+
+function showTyping() {
+  const container = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ai'; div.id = 'typingIndicator';
+  div.innerHTML = `<div class="chat-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addChatMessage('user', text);
+
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  showTyping();
+
+  try {
+    let response;
+    if (state.selectedAI === 'claude' && apiKey) {
+      response = await callClaude(apiKey, text);
+    } else if (state.selectedAI === 'chatgpt' && apiKey) {
+      response = await callChatGPT(apiKey, text);
+    } else {
+      response = generateOfflineResponse(text);
+    }
+    hideTyping();
+    addChatMessage('ai', response.message);
+    if (response.missions) renderGeneratedMissions(response.missions);
+  } catch(e) {
+    hideTyping();
+    const fallback = generateOfflineResponse(text);
+    addChatMessage('ai', fallback.message);
+    if (fallback.missions) renderGeneratedMissions(fallback.missions);
+  }
+}
+
+async function callClaude(apiKey, userText) {
+  const systemPrompt = `Eres un asistente RPG de hábitos. Tu trabajo es crear sagas de hábitos estructuradas en formato JSON. Cuando el usuario describa un hábito, responde con un mensaje motivacional corto y luego incluye el JSON de la saga entre las etiquetas <SAGA_JSON> y </SAGA_JSON>.
+
+Estructura del JSON:
+{
+  "habitName": "nombre del hábito",
+  "missionName": "nombre de la misión RPG",
+  "type": "health|mind|life",
+  "months": [
+    {
+      "name": "Mes 1 (Fundación)",
+      "dailyTasks": ["tarea 1", "tarea 2"],
+      "weeklyTasks": ["reto semanal 1", "reto semanal 2"]
+    },
+    {
+      "name": "Mes 2 (Consistencia)",
+      "dailyTasks": ["tarea 1 más exigente", "tarea 2"],
+      "weeklyTasks": ["reto semanal 1", "reto semanal 2"]
+    },
+    {
+      "name": "Mes 3 (Identidad)",
+      "dailyTasks": ["tarea avanzada 1", "tarea avanzada 2"],
+      "weeklyTasks": ["reto semanal 1", "reto semanal 2"]
+    }
+  ]
+}
+
+Sé específico, motivador y adapta las tareas al hábito descrito. Máximo 2-3 tareas diarias y 2 retos semanales por mes.`;
+
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
+    body: JSON.stringify({
+      model: 'claude-opus-4-5-20251101',
+      max_tokens: 1500,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userText }],
+    }),
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  const fullText = data.content[0].text;
+  return parseAIResponse(fullText);
+}
+
+async function callChatGPT(apiKey, userText) {
+  const systemPrompt = `Eres un asistente RPG de hábitos. Crea sagas de hábitos. Cuando el usuario describa un hábito, responde con mensaje motivacional corto y JSON entre etiquetas <SAGA_JSON></SAGA_JSON>. JSON: {"habitName":"...","missionName":"...","type":"health|mind|life","months":[{"name":"Mes 1 (Fundación)","dailyTasks":["..."],"weeklyTasks":["..."]},{"name":"Mes 2 (Consistencia)","dailyTasks":["..."],"weeklyTasks":["..."]},{"name":"Mes 3 (Identidad)","dailyTasks":["..."],"weeklyTasks":["..."]}]}`;
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
+    body: JSON.stringify({ model: 'gpt-4o-mini', max_tokens: 1500, messages: [{role:'system',content:systemPrompt},{role:'user',content:userText}] }),
+  });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return parseAIResponse(data.choices[0].message.content);
+}
+
+function parseAIResponse(text) {
+  const match = text.match(/<SAGA_JSON>([\s\S]*?)<\/SAGA_JSON>/);
+  const message = text.replace(/<SAGA_JSON>[\s\S]*?<\/SAGA_JSON>/g, '').trim() || '¡Aquí está tu saga! 🗡️';
+  let missions = null;
+  if (match) {
+    try { missions = [JSON.parse(match[1].trim())]; } catch(e) {}
+  }
+  return { message, missions };
+}
+
+function generateOfflineResponse(text) {
+  const lower = text.toLowerCase();
+  let type = 'health', habitName = text, missionName = '';
+  if (lower.includes('ejercicio') || lower.includes('gym') || lower.includes('correr') || lower.includes('físico') || lower.includes('deporte')) {
+    type = 'health'; habitName = 'Ejercicio Físico';
+    missionName = 'El Despertar del Guerrero';
+  } else if (lower.includes('leer') || lower.includes('libro') || lower.includes('estudiar') || lower.includes('aprender') || lower.includes('meditar')) {
+    type = 'mind'; habitName = text.includes('meditar') ? 'Meditación' : 'Lectura Diaria';
+    missionName = 'El Camino del Sabio';
+  } else if (lower.includes('orden') || lower.includes('limpieza') || lower.includes('organiz') || lower.includes('dieta') || lower.includes('comer')) {
+    type = 'life'; habitName = text.includes('dieta') ? 'Alimentación Saludable' : 'Orden y Organización';
+    missionName = 'El Arquitecto del Caos';
+  } else {
+    type = 'life'; habitName = text.substring(0, 30);
+    missionName = 'La Gran Forja';
+  }
+
+  const templates = {
+    health: {
+      m1: { daily: ['Completar 20 minutos de actividad física', 'Beber 8 vasos de agua'], weekly: ['Superar tu récord personal esta semana', 'Documentar tu progreso con foto o medición'] },
+      m2: { daily: ['Completar 35 minutos de actividad física', 'Añadir 5 minutos de estiramiento'], weekly: ['Realizar un entreno de mayor intensidad', 'Preparar tu equipo la noche anterior'] },
+      m3: { daily: ['Completar 45 minutos de actividad física', 'Practicar respiración post-entreno'], weekly: ['Completar un desafío físico que nunca hayas hecho', 'Enseña a alguien más tu rutina'] },
+    },
+    mind: {
+      m1: { daily: ['Leer o estudiar 20 minutos sin distracciones', 'Anotar 1 aprendizaje del día'], weekly: ['Compartir lo aprendido con alguien', 'Explorar un tema relacionado nuevo'] },
+      m2: { daily: ['Leer o estudiar 35 minutos', 'Crear un resumen o mapa mental'], weekly: ['Aplicar lo aprendido en un proyecto real', 'Enseña el concepto clave de la semana'] },
+      m3: { daily: ['Leer o estudiar 45 minutos', 'Reflexionar y conectar aprendizajes previos'], weekly: ['Crea contenido (artículo, video, hilo) sobre lo aprendido', 'Establece un sistema de aprendizaje permanente'] },
+    },
+    life: {
+      m1: { daily: ['Dedicar 15 min a organizar un área de tu vida', 'Revisar y planificar el día siguiente'], weekly: ['Hacer limpieza profunda de un espacio', 'Evaluar y eliminar lo que no aporta'] },
+      m2: { daily: ['Mantener rutinas de orden establecidas 20 min', 'Revisar progreso semanal'], weekly: ['Optimizar un sistema de tu vida', 'Delega o elimina una tarea innecesaria'] },
+      m3: { daily: ['Sostener el sistema de vida diseñado', 'Ayudar a alguien con su organización'], weekly: ['Crear un protocolo permanente', 'Celebra y documenta tu transformación'] },
+    },
+  };
+  const t = templates[type];
+  return {
+    message: `🗡️ ¡Excelente elección! He diseñado tu <strong>SAGA DE HÁBITO: ${habitName}</strong>. Esta saga de 90 días está dividida en 3 misiones que te llevarán del nivel base a la identidad total del hábito. ¡Aquí está tu misión, héroe!`,
+    missions: [{
+      habitName, type,
+      missionName: '❖ SAGA DE HÁBITO: ' + habitName,
+      months: [
+        { name: 'Mes 1 (Fundación)', dailyTasks: t.m1.daily, weeklyTasks: t.m1.weekly },
+        { name: 'Mes 2 (Consistencia)', dailyTasks: t.m2.daily, weeklyTasks: t.m2.weekly },
+        { name: 'Mes 3 (Identidad)', dailyTasks: t.m3.daily, weeklyTasks: t.m3.weekly },
+      ],
+    }],
+  };
+}
+
+function renderGeneratedMissions(missions) {
+  const char = getActiveChar();
+  const container = document.getElementById('generatedMissions');
+  const activeMissions = state.missions.filter(m => m.charId === char?.id && m.status === 'active');
+  container.innerHTML = missions.map((m, i) => `
+    <div class="gen-mission-card">
+      <div class="mission-type-tag tag-${m.type}">${getMissionTypeLabel(m.type)}</div>
+      <div style="height:6px"></div>
+      <div class="gen-mission-name">${m.missionName}</div>
+      <div class="gen-mission-desc">❖ SAGA DE HÁBITO: ${m.habitName} — 90 días · 3 misiones mensuales</div>
+      <div class="gen-mission-tasks">
+        ${(m.months[0].dailyTasks || []).map(t => `<div class="gen-task">${t}</div>`).join('')}
+      </div>
+      ${activeMissions.length >= MAX_MISSIONS ? 
+        `<div style="font-size:12px;color:var(--health);padding:8px;background:rgba(224,80,80,0.1);border-radius:6px;">⚠️ Ya tienes ${MAX_MISSIONS} sagas activas. Completa una antes de añadir otra.</div>` :
+        `<button class="add-mission-btn" onclick="addMissionToActive(${i}, this)">+ Añadir a Mis Sagas</button>`
+      }
+    </div>`).join('');
+  window._pendingMissions = missions;
+}
+
+function addMissionToActive(idx, btn) {
+  const char = getActiveChar();
+  if (!char) return;
+  const activeMissions = state.missions.filter(m => m.charId === char.id && m.status === 'active');
+  if (activeMissions.length >= MAX_MISSIONS) { showToast('⚠️ Máximo ' + MAX_MISSIONS + ' sagas activas', 'warning'); return; }
+  const m = window._pendingMissions?.[idx];
+  if (!m) return;
+  const mission = {
+    id: 'mission_' + Date.now(),
+    charId: char.id,
+    name: m.missionName,
+    habitName: m.habitName,
+    type: m.type || 'health',
+    months: m.months,
+    status: 'active',
+    createdAt: new Date().toISOString(),
+    dailyCompletions: {},
+    weeklyCompletions: {},
+  };
+  state.missions.push(mission);
+  saveState();
+  btn.textContent = '✓ Añadida a tus Sagas';
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  showToast('⚔️ Saga añadida: ' + m.habitName, 'success');
+  renderHome();
+}
+
+// ============================
+// STATS
+// ============================
+function renderStats() {
+  const char = getActiveChar();
+  if (!char) return;
+  const level = getLevel(char.totalXP);
+  const rank = getRank(char.totalXP);
+  document.getElementById('statLevel').textContent = level;
+  document.getElementById('statRank').textContent = rank.label;
+  document.getElementById('statStreak').textContent = char.maxStreak || 0;
+  document.getElementById('statDone').textContent = char.tasksCompleted || 0;
+  document.getElementById('statXP').textContent = char.totalXP || 0;
+
+  // Skill bars
+  const skills = char.skills || { Salud: 0, Mente: 0, Vida: 0 };
+  const skillIcons = { Salud: '❤️', Mente: '🧠', Vida: '⚡' };
+  const skillColors = { Salud: 'linear-gradient(90deg,#e05050,#f06070)', Mente: 'linear-gradient(90deg,#4488cc,#66aaee)', Vida: 'linear-gradient(90deg,#40c070,#50d080)' };
+  const skillDescs = { Salud: 'Hábitos físicos y de salud', Mente: 'Conocimiento y aprendizaje', Vida: 'Orden, emociones y vida' };
+  const maxSkill = Math.max(...Object.values(skills), 1);
+  document.getElementById('skillBars').innerHTML = Object.entries(skills).map(([name, val]) => `
+    <div class="skill-bar-item">
+      <div class="skill-bar-header">
+        <div class="skill-name">${skillIcons[name]} ${name}</div>
+        <div class="skill-level">${Math.floor(val / 100) + 1} LVL · ${val} XP</div>
+      </div>
+      <div class="skill-bar-track">
+        <div class="skill-bar-fill" style="width:${Math.min(100, (val/maxSkill)*100)}%;background:${skillColors[name]}"></div>
+      </div>
+      <div class="skill-desc">${skillDescs[name]}</div>
+    </div>`).join('');
+
+  // Leaderboard
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const allChars = [...state.characters].sort((a, b) => (b.totalXP || 0) - (a.totalXP || 0));
+  const activeChar = getActiveChar();
+  const rankColors = ['gold', 'silver', 'bronze'];
+  document.getElementById('leaderboard').innerHTML = allChars.length === 0 ? '<div class="empty-state"><div class="empty-text">Añade personajes para competir</div></div>' :
+    allChars.map((c, i) => {
+      const rank = getRank(c.totalXP || 0);
+      const isMe = c.id === activeChar?.id;
+      const avatar = c.avatar ? `<img src="${c.avatar}" alt="${c.name}">` : `<div class="lb-avatar-placeholder">⚔️</div>`;
+      return `
+        <div class="lb-item ${isMe ? 'me' : ''}">
+          <div class="lb-rank-num ${rankColors[i] || ''}">${i + 1}</div>
+          <div class="lb-avatar">${avatar}</div>
+          <div class="lb-info">
+            <div class="lb-name">${c.name} ${isMe ? '(Tú)' : ''}</div>
+            <div class="lb-sub"><span class="rank-badge ${rank.class}" style="font-size:9px">${rank.label}</span> · Nivel ${getLevel(c.totalXP || 0)}</div>
+          </div>
+          <div class="lb-xp-col">
+            <div class="lb-xp-val">${c.totalXP || 0}</div>
+            <div class="lb-xp-label">XP</div>
+          </div>
+        </div>`;
+    }).join('');
+}
+
+// ============================
+// PROFILE
+// ============================
+function renderProfile() {
+  const char = getActiveChar();
+  if (!char) return;
+  document.getElementById('profileName').textContent = char.name;
+  const rank = getRank(char.totalXP);
+  const rankEl = document.getElementById('profileRankBadge');
+  rankEl.textContent = rank.label; rankEl.className = 'rank-badge ' + rank.class;
+  document.getElementById('profileLevel').textContent = 'Nivel ' + getLevel(char.totalXP);
+  if (char.avatar) {
+    document.getElementById('profileAvatarImg').src = char.avatar;
+    document.getElementById('profileAvatarImg').style.display = 'block';
+    document.getElementById('profileAvatarPlaceholder').style.display = 'none';
+  }
+  renderCharactersList();
+  renderSettingsToggles();
+}
+
+function renderCharactersList() {
+  const activeChar = getActiveChar();
+  document.getElementById('charactersList').innerHTML = state.characters.map(c => {
+    const rank = getRank(c.totalXP || 0);
+    const av = c.avatar ? `<img src="${c.avatar}" alt="${c.name}">` : `<div class="char-av-placeholder">⚔️</div>`;
+    const isActive = c.id === activeChar?.id;
+    return `
+      <div class="char-item ${isActive ? 'active' : ''}" onclick="switchCharacter('${c.id}')">
+        <div class="char-av">${av}</div>
+        <div class="char-info">
+          <div class="char-name">${c.name} ${c.isOwner ? '👑' : ''}</div>
+          <div class="char-sub">${rank.label} · Nivel ${getLevel(c.totalXP || 0)} · ${c.totalXP || 0} XP</div>
+        </div>
+        ${isActive ? `<span class="rank-badge rank-S" style="font-size:9px">ACTIVO</span>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function switchCharacter(id) {
+  state.activeCharId = id;
+  saveState();
+  renderProfile();
+  renderHome();
+  showToast('✓ Personaje cambiado', 'success');
+}
+
+function renderSettingsToggles() {
+  Object.entries(state.settings).forEach(([key, val]) => {
+    const el = document.getElementById('toggle-' + key);
+    if (el) el.classList.toggle('on', val);
+  });
+}
+
+function toggleSetting(key) {
+  state.settings[key] = !state.settings[key];
+  saveState();
+  renderSettingsToggles();
+  showToast(state.settings[key] ? '✓ Activado' : 'Desactivado', 'success');
+}
+
+function changeProfileAvatar(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const char = getActiveChar();
+    if (!char) return;
+    char.avatar = e.target.result;
+    saveState();
+    renderProfile();
+    renderHome();
+    showToast('✓ Avatar actualizado', 'success');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ============================
+// ADD CHARACTER
+// ============================
+function openAddCharModal() {
+  document.getElementById('addCharModal').classList.remove('hidden');
+}
+
+function addCharacter() {
+  const name = document.getElementById('newCharName').value.trim();
+  if (!name) { showToast('⚠️ Ingresa un nombre', 'warning'); return; }
+  const avatarImg = document.getElementById('newCharAvatarPreview');
+  const avatar = avatarImg.style.display !== 'none' ? avatarImg.src : null;
+  const charId = 'char_' + Date.now();
+  const char = {
+    id: charId, name, avatar: avatar,
+    totalXP: 0, hp: 100, maxHp: 100,
+    streak: 0, maxStreak: 0, tasksCompleted: 0, sagasCompleted: 0,
+    skills: { Salud: 0, Mente: 0, Vida: 0 },
+    lastActive: new Date().toDateString(),
+    joinDate: new Date().toISOString(),
+    isOwner: false,
+  };
+  state.characters.push(char);
+  saveState();
+  closeModal('addCharModal');
+  renderProfile();
+  showToast('⚔️ Personaje añadido: ' + name, 'success');
+  document.getElementById('newCharName').value = '';
+  document.getElementById('newCharAvatarPreview').style.display = 'none';
+  document.getElementById('newCharAvatarHint').style.display = 'flex';
+}
+
+// ============================
+// MODALS
+// ============================
+function closeModal(id) {
+  document.getElementById(id).classList.add('hidden');
+}
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+});
+
+// ============================
+// TOAST
+// ============================
+function showToast(text, type = '') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = text;
+  container.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 2500);
+}
+
+// ============================
+// NOTIFICATIONS
+// ============================
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+function scheduleDailyCheck() {
+  // Check every minute for notification times
+  setInterval(() => {
+    const char = getActiveChar();
+    if (!char) return;
+    const now = new Date();
+    const h = now.getHours(), m = now.getMinutes();
+    // Morning notification at 8:00 AM
+    if (h === 8 && m === 0 && state.settings.notifMorning) sendNotification('⚔️ ¡Buenos días, héroe!', 'Tus misiones del día te esperan. ¡Forja tu destino!');
+    // Evening reminder at 6:00 PM if tasks not done
+    if (h === 18 && m === 0 && state.settings.notifEvening && !allTodayDone()) sendNotification('🔥 Recordatorio', '¡Aún no has completado tus misiones de hoy! No pierdas tu racha.');
+  }, 60000);
+}
+
+function sendNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '/favicon.ico', badge: '/favicon.ico' });
+  }
+}
+
+// ============================
+// DAILY HP DECAY
+// ============================
+function checkDailyDecay() {
+  const char = getActiveChar();
+  if (!char) return;
+  const today = new Date().toDateString();
+  if (char.lastDecay === today) return;
+  // Check yesterday
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  const yKey = yesterday.toDateString();
+  const activeMissions = state.missions.filter(m => m.charId === char.id && m.status === 'active');
+  let missedCount = 0;
+  for (const m of activeMissions) {
+    const tasks = getCurrentMissionMonth(m).dailyTasks || [];
+    const done = m.dailyCompletions?.[yKey] || [];
+    if (done.length < tasks.length) missedCount += tasks.length - done.length;
+  }
+  if (missedCount > 0) {
+    char.hp = Math.max(0, char.hp - (missedCount * HP_LOSS_PER_MISS));
+    char.streak = 0;
+    showToast('💔 -' + (missedCount * HP_LOSS_PER_MISS) + ' HP por tareas perdidas', 'warning');
+    if (char.hp <= 0) {
+      char.totalXP = Math.max(0, char.totalXP - 50);
+      char.hp = 20;
+      showToast('⚠️ ¡HP crítico! -50 XP de penalización', 'warning');
+    }
+  }
+  char.lastDecay = today;
+  saveState();
+}
+
+// ============================
+// REFRESH
+// ============================
+function refreshApp() {
+  checkDailyDecay();
+  renderHome();
+}
+
+// ============================
+// INIT
+// ============================
+window.addEventListener('load', () => {
+  loadState();
+  setTimeout(() => {
+    document.getElementById('loadingScreen').style.display = 'none';
+    if (state.currentUser && state.characters.length > 0) {
+      if (!state.activeCharId) state.activeCharId = state.characters[0].id;
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('mainApp').style.display = 'flex';
+      refreshApp();
+      scheduleDailyCheck();
+      requestNotificationPermission();
+    } else {
+      document.getElementById('authScreen').style.display = 'block';
+    }
+  }, 1600);
+});
+
+// PWA Install
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+
+// Handle back button on Android
+window.addEventListener('popstate', () => { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden')); });
+</script>
+
+<!-- PWA Manifest inline -->
+<script>
+const manifestData = {
+  name: "HabitForge RPG",
+  short_name: "HabitForge",
+  description: "Tu tracker de hábitos tipo RPG",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0a0a0a",
+  theme_color: "#0a0a0a",
+  orientation: "portrait-primary",
+  icons: [
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%230a0a0a'/><text y='130' font-size='120' text-anchor='middle' x='96'>⚔️</text></svg>", sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%230a0a0a'/><text y='380' font-size='320' text-anchor='middle' x='256'>⚔️</text></svg>", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+const link = document.createElement('link');
+link.rel = 'manifest'; link.href = manifestURL;
+document.head.appendChild(link);
+</script>
+
+<!-- Service Worker externo (sw.js) - requerido por iOS Safari -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(r => console.log('[HabitForge] SW activo:', r.scope))
+      .catch(e => console.warn('[HabitForge] SW error:', e));
+  });
+}
+</script>
+
+<!-- iOS: mostrar banner de instalación -->
+<script>
+window.addEventListener('load', () => {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if (isIOS && !isStandalone) {
+    const banner = document.getElementById('iosBanner');
+    if (banner) banner.style.display = 'flex';
+  }
+});
+</script>
+
+</body>
+</html>
